@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "repo": "quirewise-heif",
+  "package": "heif",
+  "optional": {
+    "performance-observation": "off",
+    "extended-samples": "off"
+  }
+}

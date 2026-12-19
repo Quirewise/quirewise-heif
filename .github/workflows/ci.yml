@@ -1,0 +1,156 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+# Reproducible dependency revisions used by quirewise-heif.
+env:
+  QUIREWISE_AV1_REPO: https://github.com/Quirewise/quirewise-av1.git
+  QUIREWISE_AV1_REV: 7dd7eb14dbce2a5435adc53aaf8e4193e9b67f74
+  QUIREWISE_HEVC_REPO: https://github.com/Quirewise/quirewise-hevc.git
+  QUIREWISE_HEVC_REV: a944ee126a9b3731a747c650b748d4020ea22aba
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch pinned dependencies
+        run: |
+          mkdir -p deps-src
+          git clone "$QUIREWISE_AV1_REPO" deps-src/av1
+          git -C deps-src/av1 checkout "$QUIREWISE_AV1_REV"
+          git clone "$QUIREWISE_HEVC_REPO" deps-src/hevc
+          git -C deps-src/hevc checkout "$QUIREWISE_HEVC_REV"
+
+      - name: Build dependencies
+        run: |
+          cmake -S deps-src/av1 -B deps-build/av1 -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+          cmake --build deps-build/av1 --config Release
+          cmake --install deps-build/av1 --config Release --prefix "$PWD/deps"
+          cmake -S deps-src/hevc -B deps-build/hevc -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+          cmake --build deps-build/hevc --config Release
+          cmake --install deps-build/hevc --config Release --prefix "$PWD/deps"
+
+      - name: Configure, build and test (static, warnings as errors)
+        run: |
+          cmake -S . -B build-static -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$PWD/deps" \
+            -DBUILD_TESTING=ON -DQUIREWISE_HEIF_BUILD_SHARED=OFF \
+            -DQUIREWISE_HEIF_WARNINGS_AS_ERRORS=ON
+          cmake --build build-static --config Release
+          ctest --no-tests=error --test-dir build-static -C Release --output-on-failure
+          cmake --install build-static --config Release --prefix "$PWD/prefix-static"
+
+      - name: Build and install (shared only)
+        run: |
+          cmake -S . -B build-shared -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$PWD/deps" \
+            -DBUILD_TESTING=OFF -DQUIREWISE_HEIF_BUILD_STATIC=OFF \
+            -DQUIREWISE_HEIF_WARNINGS_AS_ERRORS=ON
+          cmake --build build-shared --config Release
+          cmake --install build-shared --config Release --prefix "$PWD/prefix-shared"
+
+      - name: Release checksums
+        run: |
+          python3 tools/sha256sums.py generate "$PWD/prefix-static"
+          python3 tools/sha256sums.py verify "$PWD/prefix-static"
+          python3 tools/sha256sums.py generate "$PWD/prefix-shared"
+          python3 tools/sha256sums.py verify "$PWD/prefix-shared"
+          python3 tools/sha256sums.py verify tests/data
+
+      - name: Consumer (static)
+        run: |
+          cmake -S tests/consumer -B consumer-static -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$PWD/prefix-static;$PWD/deps" \
+            -DQWHEIF_CONSUMER_TARGET=Quirewise::HeifStatic -DQWHEIF_CONSUMER_MODE=static
+          cmake --build consumer-static --config Release
+          ./consumer-static/qwheif_consumer tests/data/known/avif_plain_32x24.avif \
+            tests/data/known/heic_intra_32x24.heic
+
+      - name: Consumer (shared)
+        run: |
+          cmake -S tests/consumer -B consumer-shared -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$PWD/prefix-shared;$PWD/deps" \
+            -DQWHEIF_CONSUMER_TARGET=Quirewise::Heif -DQWHEIF_CONSUMER_MODE=shared
+          cmake --build consumer-shared --config Release
+          LD_LIBRARY_PATH="$PWD/prefix-shared/lib:$PWD/deps/lib" \
+            ./consumer-shared/qwheif_consumer tests/data/known/avif_plain_32x24.avif \
+            tests/data/known/heic_intra_32x24.heic
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch pinned dependencies
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path deps-src | Out-Null
+          git clone $env:QUIREWISE_AV1_REPO deps-src/av1
+          git -C deps-src/av1 checkout $env:QUIREWISE_AV1_REV
+          git clone $env:QUIREWISE_HEVC_REPO deps-src/hevc
+          git -C deps-src/hevc checkout $env:QUIREWISE_HEVC_REV
+
+      - name: Build dependencies
+        shell: pwsh
+        run: |
+          cmake -S deps-src/av1 -B deps-build/av1 -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+          cmake --build deps-build/av1 --config Release
+          cmake --install deps-build/av1 --config Release --prefix "$env:GITHUB_WORKSPACE/deps"
+          cmake -S deps-src/hevc -B deps-build/hevc -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+          cmake --build deps-build/hevc --config Release
+          cmake --install deps-build/hevc --config Release --prefix "$env:GITHUB_WORKSPACE/deps"
+
+      - name: Configure, build and test (static, warnings as errors)
+        shell: pwsh
+        run: |
+          cmake -S . -B build-static -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_PREFIX_PATH="$env:GITHUB_WORKSPACE/deps" `
+            -DBUILD_TESTING=ON -DQUIREWISE_HEIF_BUILD_SHARED=OFF `
+            -DQUIREWISE_HEIF_WARNINGS_AS_ERRORS=ON
+          cmake --build build-static --config Release
+          ctest --no-tests=error --test-dir build-static -C Release --output-on-failure
+          cmake --install build-static --config Release --prefix "$env:GITHUB_WORKSPACE/prefix-static"
+
+      - name: Build and install (shared only)
+        shell: pwsh
+        run: |
+          cmake -S . -B build-shared -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_PREFIX_PATH="$env:GITHUB_WORKSPACE/deps" `
+            -DBUILD_TESTING=OFF -DQUIREWISE_HEIF_BUILD_STATIC=OFF `
+            -DQUIREWISE_HEIF_WARNINGS_AS_ERRORS=ON
+          cmake --build build-shared --config Release
+          cmake --install build-shared --config Release --prefix "$env:GITHUB_WORKSPACE/prefix-shared"
+
+      - name: Release checksums
+        shell: pwsh
+        run: |
+          python tools/sha256sums.py generate "$env:GITHUB_WORKSPACE/prefix-static"
+          python tools/sha256sums.py verify "$env:GITHUB_WORKSPACE/prefix-static"
+          python tools/sha256sums.py generate "$env:GITHUB_WORKSPACE/prefix-shared"
+          python tools/sha256sums.py verify "$env:GITHUB_WORKSPACE/prefix-shared"
+          python tools/sha256sums.py verify tests/data
+
+      - name: Consumer (static)
+        shell: pwsh
+        run: |
+          cmake -S tests/consumer -B consumer-static -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_PREFIX_PATH="$env:GITHUB_WORKSPACE/prefix-static;$env:GITHUB_WORKSPACE/deps" `
+            -DQWHEIF_CONSUMER_TARGET=Quirewise::HeifStatic -DQWHEIF_CONSUMER_MODE=static
+          cmake --build consumer-static --config Release
+          $exe = Get-ChildItem consumer-static -Recurse -Filter qwheif_consumer.exe | Select-Object -First 1
+          & $exe.FullName tests/data/known/avif_plain_32x24.avif tests/data/known/heic_intra_32x24.heic
+
+      - name: Consumer (shared)
+        shell: pwsh
+        run: |
+          cmake -S tests/consumer -B consumer-shared -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_PREFIX_PATH="$env:GITHUB_WORKSPACE/prefix-shared;$env:GITHUB_WORKSPACE/deps" `
+            -DQWHEIF_CONSUMER_TARGET=Quirewise::Heif -DQWHEIF_CONSUMER_MODE=shared
+          cmake --build consumer-shared --config Release
+          $exe = Get-ChildItem consumer-shared -Recurse -Filter qwheif_consumer.exe | Select-Object -First 1
+          $env:PATH = "$env:GITHUB_WORKSPACE/prefix-shared/bin;$env:GITHUB_WORKSPACE/deps/bin;$env:PATH"
+          & $exe.FullName tests/data/known/avif_plain_32x24.avif tests/data/known/heic_intra_32x24.heic

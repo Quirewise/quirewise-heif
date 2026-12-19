@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+# Binary fixtures: never convert line endings.
+*.avif binary
+*.heic binary
+*.rgb24 binary
+*.yuv binary
+*.bin binary
+*.hevc binary
+*.meta binary
+
+# Corpus fixtures are byte-exact (manifest sha256); never normalise EOL.
+corpus-manifest.json text eol=lf
+tests/fixtures/** -text
+tests/data/** -text

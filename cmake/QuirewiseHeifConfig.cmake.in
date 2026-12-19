@@ -1,0 +1,24 @@
+@PACKAGE_INIT@
+
+# QuirewiseHeif CMake package.
+#
+# Imported targets:
+#   Quirewise::Heif        shared library (quirewise_heif.dll / libquirewise_heif.so)
+#   Quirewise::HeifStatic  static library (quirewise_heif_static.lib / .a)
+#
+# Dependencies (declared explicitly; both must be reachable through
+# CMAKE_PREFIX_PATH or their *_DIR variables when consuming this package):
+#   QuirewiseAv1 0.1  (quirewise-av1)  -> Quirewise::av1 / Quirewise::av1-shared
+#   quirewise-hevc 0.1                 -> Quirewise::HevcStatic / Quirewise::Hevc
+#
+# AVIF items are coded through the public Quirewise AV1 API and HEIC items
+# through the public Quirewise HEVC API.  No dependency on Quirewise Image,
+# PDF, the SDK or the CLI is declared or used.
+
+include(CMakeFindDependencyMacro)
+find_dependency(QuirewiseAv1 0.1 CONFIG)
+find_dependency(quirewise-hevc 0.1 CONFIG)
+
+include("${CMAKE_CURRENT_LIST_DIR}/QuirewiseHeifTargets.cmake")
+
+check_required_components(QuirewiseHeif)

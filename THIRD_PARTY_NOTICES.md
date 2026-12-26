@@ -1,6 +1,6 @@
 # Third-party notices and provenance
 
-`quirewise-heif` is first-party Quirewise code released under the MIT licence
+`quirewise-heif` is first-party Quirewise code released under the Apache-2.0 licence
 (see `LICENSE`). It contains **no third-party source code, libraries, ported
 implementations, generated tables or fonts**:
 
@@ -38,7 +38,7 @@ dependencies of this repository, and no code or tables from them are included.
 ## Reference material
 
 The pre-existing first-party HEIF container code in `quirewise-image`
-(`heif_parser.c`, `heif_item.c/h`, `image_avif.c`, `image_heic.c`, MIT,
+(`heif_parser.c`, `heif_item.c/h`, `image_avif.c`, `image_heic.c`, Apache-2.0,
 revision `2a3c34121142dd0a7f355fdda22af525e07bc408`) was inspected read-only as
 reference for behaviour and provenance. The new implementation in this
 repository was written for quirewise-heif; the old-to-new mapping is documented in

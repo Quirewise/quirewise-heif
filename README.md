@@ -13,7 +13,7 @@ PDF, the SDK, the CLI or local-only internal material, and contains no
 third-party codec, library, port or generated table.
 
 - Version: **0.1.0** · ABI: **1**
-- License: MIT (see [LICENSE](LICENSE))
+- License: Apache-2.0 (see [LICENSE](LICENSE))
 - Dependencies: [DEPENDENCIES.md](DEPENDENCIES.md) — `QuirewiseAv1` 0.1 and
   `quirewise-hevc` 0.1, plus C11 libc
 - Capability matrix and extension list:
@@ -281,6 +281,6 @@ See `docs/CAPABILITY-MATRIX.md` §7–§8. In short:
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Fixture provenance and third-party notices:
+Apache-2.0 — see [LICENSE](LICENSE). Fixture provenance and third-party notices:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
 [tests/data/SOURCES.md](tests/data/SOURCES.md).

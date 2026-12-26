@@ -40,7 +40,7 @@ Notes:
   byte-for-byte (it does).
 - The HEIC YUV references are byte-identical to the `.yuv420p` files committed
   in `quirewise-hevc` (`heic_32x24.yuv420p`, `heic_128x96_wpp.yuv420p`).
-- Licence: Image is MIT; the fixtures are synthetic content (open-source
+- Licence: Image is Apache-2.0; the fixtures are synthetic content (open-source
   encoders), redistributable; the two corpus entries are CC0-1.0.
 
 ## 2. corpus mapping (`ci/image/`)

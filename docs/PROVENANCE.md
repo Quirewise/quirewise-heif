@@ -9,7 +9,7 @@
 | `quirewise-hevc` (quirewise-hevc) | `a944ee126a9b3731a747c650b748d4020ea22aba` | Public HEVC API (`<quirewise/hevc/hevc.h>`) used for `hvc1`/`hev1` decode/encode. Earlier verified revisions: `934d1b17…`, `b217453e…` (same public header; superseded). |
 | Archived conformance corpus mapping | `2b75153a99e6b51fda87bb49410d26559f1c2e61` | Mapping of the two HEIF corpus entries (`avif-plain-01`, `heic-intra-01`) to `tests/data/ci/image/`. |
 
-All rights: Quirewise first-party code is MIT; the two corpus entries are
+All rights: Quirewise first-party code is Apache-2.0; the two corpus entries are
 CC0-1.0. Details in `THIRD_PARTY_NOTICES.md` and `tests/data/SOURCES.md`.
 
 ## 2. Old → new mapping (Image → quirewise-heif)
